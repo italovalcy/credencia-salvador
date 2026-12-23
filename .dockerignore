@@ -1,0 +1,6 @@
+*
+!templates/
+!static/
+!requirements.txt
+!app.py
+!test_portal.py
