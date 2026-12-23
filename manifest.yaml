@@ -1,0 +1,117 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: labdata-webtop-${pod_hash}
+data:
+  update-hosts-from-env.sh: |
+    #!/usr/bin/with-contenv bash
+    echo "Waiting for service envvar..."
+    for i in {1..600}
+    do
+       WEBAPP_IP=$(getent hosts webapp-$POD_HASH | cut -f1 -d' ')
+       if [ -n "$WEBAPP_IP" ]; then
+         echo $WEBAPP_IP credencia-salvador.local >> /etc/hosts
+         break
+       fi
+       sleep 5
+    done
+    echo "Script execution completed successfully."
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webtop-${pod_hash}
+  labels:
+    app: webtop-${pod_hash}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: webtop-${pod_hash}
+  template:
+    metadata:
+      name: webtop-${pod_hash}
+      labels:
+        app: webtop-${pod_hash}
+      annotations:
+        container.apparmor.security.beta.kubernetes.io/webtop: unconfined
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - ${choose_one_node}
+      containers:
+      - name: webtop
+        image: hackinsdn/webtop:latest
+        env:
+        - name: LC_ALL
+          value: "pt_BR.UTF-8"
+        - name: POD_HASH
+          value: ${pod_hash}
+        ports:
+        - containerPort: 3000
+        - containerPort: 3001
+        - containerPort: 5555
+        volumeMounts:
+        - name: labdata-webtop
+          mountPath: /custom-cont-init.d/update-hosts-from-env.sh
+          subPath: update-hosts-from-env.sh
+      volumes:
+        - name: labdata-webtop
+          configMap:
+            name: labdata-webtop-${pod_hash}
+            defaultMode: 0755
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webapp-${pod_hash}
+spec:
+  selector:
+    matchLabels:
+      app: webapp-${pod_hash}
+  template:
+    metadata:
+      labels:
+        app: webapp-${pod_hash}
+    spec:
+      containers:
+      - name: webapp
+        image: italovalcy/credencia-salvador:1
+        ports:
+        - containerPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: webapp-${pod_hash}
+  labels:
+    app: webapp-${pod_hash}
+spec:
+  clusterIP: None
+  ports:
+  - port: 8000
+    targetPort: 8000
+    name: http-webapp
+  selector:
+    app: webapp-${pod_hash}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: webtop-${pod_hash}
+  labels:
+    app: webtop-${pod_hash}
+spec:
+  type: NodePort
+  ports:
+  - port: 3001
+    targetPort: 3001
+    name: https-webtop
+  selector:
+    app: webtop-${pod_hash}
