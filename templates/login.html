@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block body %}
+<div class=split><div id=hero></div><div class=login>
+<form method=post>{{csrf()}}
+{% if register %}<h2>Criar conta fictícia</h2><label>Nome fictício</label><input required name=name maxlength=80>
+{% if current_user.is_authenticated %}<label>Perfil</label><select name=role>{% for r in roles %}<option value="{{loop.index0}}">{{r}}</option>{% endfor %}</select>{% endif %}
+{% else %}<h2>Acesse o portal</h2><p>Escolha uma conta fictícia ou use seu cadastro.</p>
+<div class="d-flex gap-2 mt-4">{% for r in roles %}<button type=button class="choice {{'chosen' if loop.first}}" onclick="document.querySelector('.chosen').classList.remove('chosen');this.classList.add('chosen');this.form.uid.value='{{ids[loop.index0]}}';this.form.pw.value='carnaval'">{{r}}</button>{% endfor %}</div>{% endif %}
+<label>Usuário</label><input required name=uid value="{{'' if register else ids[0]}}" {% if register %}pattern="[a-z0-9_]{3,30}" placeholder="3–30 letras minúsculas, números ou _"{% endif %}>
+<label>Senha</label><input required type=password name=pw maxlength=80 value="{{'' if register else 'carnaval'}}">
+{% if not register %}<small>Senha das contas de exemplo: carnaval</small>{% endif %}
+<button class="primary w-100 mt-4">{{'Cadastrar' if register else 'Entrar →'}}</button></form>
+<div class="text-center mt-3">{% if register %}<a href="/">Voltar</a>{% else %}Primeiro acesso? <a href="/register">Criar conta</a>{% endif %}</div></div></div>
+{% endblock %}

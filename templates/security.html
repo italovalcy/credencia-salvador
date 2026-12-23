@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block body %}
+<style>
+.step{display:flex;align-items:center;gap:12px;margin-bottom:12px;font-weight:700;font-size:18px}
+.step span{display:grid;place-items:center;border-radius:50%;background:var(--n);color:white;width:32px;height:32px}
+.confirmed{background:#e4f7ec;color:#146538;border-radius:10px;padding:14px;font-weight:700}
+.confirmed strong{background:#198754;color:white;border-radius:50%;display:inline-grid;place-items:center;width:25px;height:25px;margin-right:8px}
+#methods:disabled{opacity:.58}
+summary{color:var(--t);font-weight:650}
+</style>
+<h2>Segurança</h2>
+<aside>Método atual · <b>{{current_user.m or 'Somente senha'}}</b></aside>
+<section>
+<h3 class="mb-4">Configurar segundo fator</h3>
+<div class=step><span>1</span>Vincule o celular virtual</div>
+<div aria-live="polite">
+<div id=linked class=confirmed {% if not paired %}hidden{% endif %}><strong aria-hidden=true>✓</strong> Celular virtual vinculado a {{current_user.id}}</div>
+</div>
+<div id=pending {% if paired or not waiting %}hidden{% endif %}>
+<p>Aguardando o celular virtual. Abra a janela em até dois minutos e aguarde o check verde.</p>
+<button class=primary onclick="mobile()">Abrir celular virtual</button>
+</div>
+<form id=pairForm method=post {% if paired or waiting %}hidden{% endif %}>{{csrf()}}
+<p id=instructions>Digite sua senha e clique em <b>Vincular celular virtual</b>. Depois, abra o celular se a janela ainda estiver fechada.</p>
+<label for=pairPw>Senha atual</label><input id=pairPw type=password name=pw required autocomplete=current-password>
+<button class=primary name=action value=pair>Vincular celular virtual</button>
+</form>
+<hr class="my-4">
+<div class=step><span>2</span>Escolha e ative o método</div>
+{% if current_user.m %}
+<div class=confirmed id=activeMethod role=status><strong aria-hidden=true>✓</strong> Método ativo · {{current_user.m}}</div>
+{% endif %}
+<p id=hint {% if paired %}hidden{% endif %}>Conclua a etapa 1 para liberar os métodos do celular virtual.</p>
+{% if not stage or stage==methods[3] %}
+<form method=post>{{csrf()}}
+<fieldset id=methods {% if not paired %}disabled{% endif %}>
+<div class=grid><div><label for=method>Método</label><select name=m id=method autocomplete=off>
+{% for m in methods if m!=methods[3] or current_user.m==m %}
+<option{% if current_user.m==m %} selected{% endif %}>{{m}}</option>
+{% endfor %}
+</select></div>
+<div><label for=stagePw>Senha atual</label><input id=stagePw type=password name=pw required autocomplete=current-password></div></div>
+<button class=primary name=action value=stage>Configurar</button>
+</fieldset></form>
+{% endif %}
+{% if stage %}
+<form method=post id=confirm>{{csrf()}}
+<h3 class=mt-4>Confirmar {{stage}}</h3>
+{% if stage==methods[3] %}<p>Escaneie com seu aplicativo autenticador.</p><img width=245 src="/qr" alt="QR Code de configuração">
+{% elif stage==methods[0] %}<button type=button onclick="mobile()">Abrir celular virtual</button>{% endif %}
+{% if stage.startswith('TOTP') %}<label for=otp>Código de seis dígitos</label><input id=otp name=otp pattern="[0-9]{6}" required autocomplete=off>{% endif %}
+<label for=confirmPw>Confirme sua senha</label><input id=confirmPw type=password name=pw required>
+<button class=primary name=action value=confirm>Confirmar ativação</button></form>
+{% endif %}
+<hr class="my-4">
+<details><summary>Usar aplicativo autenticador real (sem celular virtual)</summary>
+<form method=post>{{csrf()}}<input type=hidden name=m value="{{methods[3]}}">
+<label for=realPw>Senha atual</label><input id=realPw type=password name=pw required>
+<button class=primary name=action value=stage>Gerar QR Code</button></form></details>
+{% if current_user.m %}<hr><details><summary>Desativar MFA</summary>
+<form method=post>{{csrf()}}<label for=disablePw>Senha atual</label><input id=disablePw type=password name=pw required>
+<button class="bad mt-3" name=action value=disable>Desativar MFA e desvincular celular</button></form></details>{% endif %}
+</section>
+<section><form method=post>{{csrf()}}<label>Nome no perfil</label><input name=name value="{{current_user.name}}" required><button class=primary name=action value=profile>Atualizar perfil</button></form></section>
+<script>
+{% if not paired %}
+let retries=5;
+async function checkPhone(){
+  const el=id=>document.getElementById(id);
+  try {
+    const r=await fetch('/security/phone');
+    if(r.redirected){location.reload();return}
+    const state=await r.json();
+    if(state.paired){
+      el("pending").hidden=true;
+      el("pairForm").hidden=true;el("linked").hidden=false;
+      el('hint').hidden=true;
+      el('methods').disabled=false;
+      return;
+    }
+    if(!state.waiting && --retries<=0){
+      if(el("pending").hidden)return;
+      el("pending").hidden=true;
+      el('pairForm').hidden=false;
+      el('instructions').textContent='O prazo terminou. Digite sua senha para vincular o celular novamente.';
+      return;
+    }
+  } catch {}
+  setTimeout(checkPhone,1000);
+}
+checkPhone();
+{% endif %}
+</script>
+{% endblock %}

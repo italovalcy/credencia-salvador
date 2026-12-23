@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+
+# Banco de dados e chaves
+data/
+*.db
+*.sqlite
+*.sqlite3
+.env
+*.key
+
+# Docker e pacotes
+*.tar
+*.tar.gz
+*.zip
+
+# Sistema operacional
+.DS_Store
+
+# IDE
+.vscode/
+.idea/

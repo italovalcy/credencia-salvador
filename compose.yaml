@@ -1,0 +1,13 @@
+services:
+  portal:
+    image: credencia-salvador:1
+    platform: linux/amd64
+    pull_policy: never
+    ports:
+      - "${BIND:-127.0.0.1}:${PORT:-8000}:8000"
+    volumes:
+      - dados:/data
+    environment:
+      SECURE: ${SECURE:-0}
+volumes:
+  dados:

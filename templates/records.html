@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% block body %}
+{% if mine or detail %}
+<h2>{{'Meu pedido' if mine else 'Análise da solicitação'}}</h2><section>
+{% if x %}<div class=bar><h3>CR-{{'%03d'|format(x.n)}}</h3><span class="pill {{['','good','bad'][x.s]}}">{{states[x.s]}}</span></div><p>{{x.reason}}</p>{% endif %}
+<form method=post>{{csrf()}}<fieldset {{'disabled' if detail or (x and x.s==1)}}>
+<div class=grid><div><label>Nome fictício</label><input required name=name maxlength=80 value="{{x.name if x else current_user.name}}"></div><div><label>CPF fictício</label><input disabled value="000.•••.•••-00"></div><div><label>Carro pessoal (opcional)</label><input name=car value="{{x.car if x else ''}}"></div></div>
+<label>Foto fictícia</label><select name=avatar>{% for a in ['👤','👩🏽','👨🏻','👩🏿','🧑🏼'] %}<option {{'selected' if x and x.avatar==a}}>{{a}}</option>{% endfor %}</select>
+<label>Escopo de trabalho</label><textarea name=job required maxlength=300>{{x.job if x else ''}}</textarea>
+{% if mine %}<button class=primary>Salvar pedido</button>{% endif %}</fieldset>
+{% if detail and x.s==0 %}{% if x.owner==current_user.id %}<aside>Você não pode decidir seu próprio pedido.</aside>{% else %}<label>Motivo em caso de rejeição</label><input name=reason maxlength=200><button class=primary name=decision value=approve onclick="this.form.reason.required=false">Aprovar</button> <button class=bad name=decision value=deny onclick="this.form.reason.required=true">Rejeitar</button>{% endif %}{% endif %}</form></section>
+{% else %}
+<h2>Credenciamentos</h2><section><div class=bar><h3>Fila de solicitações</h3><a href="{{'/csv?'+({'q':q,'s':s}|urlencode)}}">↓ Exportar CSV</a></div>
+<form class="grid my-3"><input placeholder="Protocolo ou nome" name=q value="{{q}}"><select name=s><option value="">Todos os estados</option>{% for state in states %}<option value="{{loop.index0}}" {{'selected' if s==loop.index0|string}}>{{state}}</option>{% endfor %}</select><button class=ghost>Filtrar</button></form>
+<table><tr><th>Protocolo<th>Profissional<th>Atividade<th>Status<th></tr>{% for x in rows %}<tr><td>CR-{{'%03d'|format(x.n)}}<td>{{x.name}}<td>{{x.job|truncate(30)}}<td><span class="pill {{['','good','bad'][x.s]}}">{{states[x.s]}}</span><td><a href="/queue/{{x.n}}">Consultar</a></tr>{% else %}Nenhum resultado.{% endfor %}</table></section>{% endif %}{% endblock %}

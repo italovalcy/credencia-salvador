@@ -1,0 +1,21 @@
+<!doctype html><html lang=pt-BR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Celular virtual</title><link rel=stylesheet href="/static/bootstrap.css">
+<style>body{background:#102d4e;color:white;padding:22px;font:16px system-ui}section{background:white;border-radius:22px;padding:24px;color:#102d4e;margin:28px auto;max-width:390px}b{color:#007970}button,input{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:none;background:#007970;color:white;font-weight:bold}input{background:#eff4f7;color:#102d4e}#no{background:#ffeded;color:#9c3040}h1{letter-spacing:3px;font-weight:750}</style>
+● Salvador <span style="float:right">Celular virtual</span><section><b>AUTENTICADOR</b><h3 class=mt-2>Credencia Salvador</h3><p id=who></p><hr><div id=content></div></section><p id=info></p><small>HackInSDN · Dispositivo simulado</small>
+<script>
+const el=id=>document.getElementById(id),send=(path,data={})=>fetch('/phone/'+path,{method:'POST',headers:{'X-CSRFToken':{{csrf_token()|tojson}}},body:new URLSearchParams(data)})
+let last=''
+async function poll(){
+try{
+let r=await send('state');if(!r.ok)throw Error();let d=await r.json();if(d.wait)return
+el('who').textContent=d.id
+if(d.cid){
+if(last===d.cid)return
+last=d.cid
+el('content').innerHTML='<strong>Você está tentando acessar sua conta?</strong><p class=mt-3>Portal de Credenciamento<br>'+d.agent+' · Salvador, BA<br>'+d.time+'</p>'+(d.number?'<label for=num>Digite os 4 dígitos exibidos no portal</label><input id=num inputmode=numeric maxlength=4 pattern="[0-9]{4}" required autocomplete=off>':'')+'<button id=yes>Aprovar acesso</button><button id=no>Recusar acesso</button>'
+for(let answer of ['yes','no'])el(answer).onclick=async()=>{
+if(answer==='yes' && d.number && !el('num').reportValidity())return;
+let res=await send('respond',{answer,cid:d.cid,number:el('num')?.value||''});el('info').textContent=res.ok?await res.text():'Solicitação encerrada.'}
+}else{last='';el('content').innerHTML=d.code?'<h1>'+d.code.slice(0,3)+' '+d.code.slice(3)+'</h1>Novo código em '+d.left+' s':d.id==='Sem vínculo'?'Abra Segurança no portal para vincular este celular.':'Aguardando uma solicitação.'}
+}catch{el('info').textContent='Reconectando… Se necessário, reabra o celular.'}
+finally{setTimeout(poll,1100)}}
+poll()</script></html>

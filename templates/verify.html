@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block body %}
+<section class="mx-auto text-center" style="max-width:480px"><h2>Confirme sua identidade</h2><p>{{c.uid}} · {{c.m}}</p>
+<form method=post id=check>{{csrf()}}
+{% if c.m.startswith('TOTP') %}<label>Código do autenticador</label><input name=otp required pattern="[0-9]{6}" autocomplete=off inputmode=numeric><button class=primary>Verificar</button>
+{% else %}Aguardando confirmação no celular virtual…{% if c.m==methods[2] %}<p class="mt-2 mb-0">Digite estes 4 dígitos no celular virtual</p><div class=code>{{c.num}}</div>{% endif %}{% endif %}
+<p class=mt-3>Tempo restante · <b id=clock></b></p><button name=cancel value=1 formnovalidate>Cancelar</button></form></section>
+<script>let left={{remaining}};function tick(){document.getElementById('clock').textContent=new Date(left*1000).toISOString().slice(14,19);if(left--<=0)location.reload()}tick();setInterval(tick,1000)
+{% if not c.m.startswith('TOTP') %}setTimeout(()=>document.getElementById('check').submit(),1900){% endif %}</script>{% endblock %}

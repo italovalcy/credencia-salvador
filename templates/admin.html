@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% block body %}
+{% if accounts %}<h2>Contas</h2><section><a href="/register">+ Criar conta</a><table><tr><th>Usuário<th>Perfil<th>Estado<th>Ações</tr>
+{% for x in accounts %}<tr><td>{{x.id}}<td>{{roles[x.role]}}<td>{{'Desativada' if x.off else 'Ativa'}}<td>{% if x.id!=current_user.id %}<form method=post>{{csrf()}}<input type=hidden name=uid value="{{x.id}}"><button name=action value=Estado>{{'Ativar' if x.off else 'Desativar'}}</button><button name=action value="Redefinir MFA">Redefinir MFA</button><button name=action value="Revogar sessões">Revogar sessões</button></form>{% endif %}</tr>{% endfor %}</table></section>
+{% else %}
+{% if sessions %}<h2>Sessões</h2><section><table><tr><th>Dispositivo<th>Início<th>Estado<th></tr>
+{% for x in sessions %}<tr><td>{{x.agent}}<td>{{x.start|hora}}<td>{{'Revogada' if x.rev else 'Expirada' if x.until<=t else 'Ativa'}}<td>{% if x.sid==sid %}Sessão atual{% elif not x.rev and x.until>t %}<form method=post>{{csrf()}}<button name=n value="{{x.rowid}}">Revogar</button></form>{% endif %}</tr>{% endfor %}</table></section>{% endif %}
+<h2>{{'Auditoria' if audit else 'Meu histórico'}}</h2><section>
+{% if audit %}<form class="grid mb-4"><input name=q placeholder="Conta, IP, evento ou referência" value="{{q}}"><select name=s><option value="">Todos os resultados</option>{% for v in ['Sucesso','Falha','Aprovado','Negado','Pendente','Expirado','Cancelado'] %}<option {{'selected' if s==v}}>{{v}}</option>{% endfor %}</select><select name=minutes><option value=0>Desde a preparação</option>{% for v in [5,15,60] %}<option value="{{v}}" {{'selected' if v==minutes}}>Últimos {{v}} min</option>{% endfor %}</select><button class=ghost>Filtrar</button></form>{% endif %}
+<table><tr><th>Hora · BA<th>Conta<th>Origem simulada<th>Evento<th>Resultado<th>Ref.</tr>
+{% for x in logs %}<tr><td>{{x.t|hora}}<td>{{x.uid}}<td>{{x.ip}}<td>{{x.event}}<td><span class="pill {{'bad' if x.result in ['Falha','Negado'] else 'good' if x.result in ['Sucesso','Aprovado']}}">{{x.result}}</span><td>{{x.ref}}</tr>{% endfor %}</table></section>{% endif %}{% endblock %}
